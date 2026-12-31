@@ -48,7 +48,7 @@
         <form class="address" id="address-form"><input id="address-input" aria-label="Địa chỉ trang web hoặc tệp HTML" value="https://93ptt.github.io/Yourself/" autocomplete="off" spellcheck="false"><button type="submit" aria-label="Mở địa chỉ">↵</button></form>
         <span class="more">•••</span>
       </div></div>
-      <iframe class="game-frame" id="game-frame" src="https://93ptt.github.io/Yourself/" title="Mô phỏng giao diện Yourself trên iPhone"></iframe>
+      <iframe class="game-frame" id="game-frame" title="Mô phỏng giao diện Yourself trên iPhone"></iframe>
       <div class="toolbar" aria-hidden="true"><span class="tool"><b>✦</b><span>Hỏi Gemini</span></span><span class="tool"><b>⊕</b><span>Thẻ mới</span></span><span class="tool"><b>▣</b><span>Tất cả thẻ</span></span></div>
       <div class="home-indicator"></div>
     </div></div>
@@ -66,10 +66,44 @@
     let localPageLoader=null;
     window.addEventListener('message',event=>{
       const frame=document.getElementById('game-frame');
-      if(event.source!==frame.contentWindow||event.data?.type!=='local-page'||!localPageLoader)return;
+      if(event.source!==frame.contentWindow)return;
+      if(event.data?.type==='url-page'){loadUrlPage(event.data.url);return;}
+      if(event.data?.type!=='local-page'||!localPageLoader)return;
       localPageLoader(event.data.path+event.data.suffix);
     });
     document.getElementById('open-file').addEventListener('click',()=>fileInput.click());
+    // Thay env(safe-area-inset-*) bằng số đo iPhone 12/13 mini (chế độ toàn màn hình)
+    const SAFE={top:'50px',bottom:'34px',left:'0px',right:'0px'};
+    const safeArea=text=>text.replace(/env\(\s*safe-area-inset-(top|bottom|left|right)\s*(?:,[^()]*(?:\([^()]*\))?[^()]*)?\)/gi,(m,side)=>SAFE[side.toLowerCase()]);
+    const loadUrlPage=async url=>{
+      const frame=document.getElementById('game-frame');
+      try{
+        const res=await fetch(url,{cache:'no-store'});
+        if(!res.ok||!(res.headers.get('content-type')||'').includes('html'))throw new Error('not html');
+        const doc=new DOMParser().parseFromString(await res.text(),'text/html');
+        const base=doc.querySelector('base[href]')||doc.head.insertBefore(doc.createElement('base'),doc.head.firstChild);
+        base.href=new URL(base.getAttribute('href')||'',res.url).href;
+        for(const link of doc.querySelectorAll('link[rel~="stylesheet"][href]')){
+          try{
+            const cssUrl=new URL(link.getAttribute('href'),base.href);
+            const css=await (await fetch(cssUrl,{cache:'no-store'})).text();
+            const style=doc.createElement('style');
+            style.media=link.media;
+            style.textContent=css.replace(/url\(\s*(['"]?)(?!data:|#)([^'")]+)\1\s*\)/gi,(m,q,p)=>`url("${new URL(p,cssUrl).href}")`);
+            link.replaceWith(style);
+          }catch(e){}
+        }
+        doc.querySelectorAll('style,script:not([src])').forEach(el=>el.textContent=safeArea(el.textContent));
+        doc.querySelectorAll('[style]').forEach(el=>el.setAttribute('style',safeArea(el.getAttribute('style'))));
+        const bridge=doc.createElement('script');
+        bridge.textContent='document.addEventListener("click",function(e){var a=e.target.closest("a[href]");if(!a||e.defaultPrevented||a.target==="_blank")return;var h=a.getAttribute("href");if(h.charAt(0)==="#"){e.preventDefault();location.hash=h;return}if(/\\.html?([?#]|$)/i.test(a.href)){e.preventDefault();parent.postMessage({type:"url-page",url:a.href},"*")}})';
+        doc.body.append(bridge);
+        frame.srcdoc='<!doctype html>\n'+doc.documentElement.outerHTML;
+      }catch(e){
+        frame.removeAttribute('srcdoc');
+        frame.src=url;
+      }
+    };
     const cleanPath=path=>{
       const parts=[];
       for(const part of path.replace(/\\/g,'/').split('/')){
@@ -100,7 +134,7 @@
       for(let i=0;i<files.length;i++){
         if(!/\.css$/i.test(paths[i]))continue;
         const oldUrl=urlByPath.get(cleanPath(paths[i]));
-        const css=rewriteCss(await files[i].text(),paths[i].split('/').slice(0,-1).join('/'),urlByPath);
+        const css=rewriteCss(safeArea(await files[i].text()),paths[i].split('/').slice(0,-1).join('/'),urlByPath);
         const newUrl=URL.createObjectURL(new Blob([css],{type:'text/css'}));
         urlByPath.set(cleanPath(paths[i]),newUrl);
         localFileUrls.push(newUrl);
@@ -140,6 +174,8 @@
         doc.querySelectorAll('style').forEach(el=>el.textContent=rewriteCss(el.textContent,basePath,urlByPath));
         const bridge=doc.createElement('script');
         bridge.textContent='document.addEventListener("click",function(e){var a=e.target.closest("a[data-local-page]");if(a){e.preventDefault();parent.postMessage({type:"local-page",path:a.dataset.localPage,suffix:a.dataset.localSuffix||""},"*")}})';
+        doc.querySelectorAll('style,script:not([src])').forEach(el=>el.textContent=safeArea(el.textContent));
+        doc.querySelectorAll('[style]').forEach(el=>el.setAttribute('style',safeArea(el.getAttribute('style'))));
         doc.body.append(bridge);
         frame.srcdoc='<!doctype html>\n'+doc.documentElement.outerHTML;
         document.getElementById('address-input').value=normalized.split('/').pop();
@@ -148,6 +184,7 @@
       await loadLocalPage(cleanPath(paths[entryIndex]));
       fileInput.value='';
     });
+    loadUrlPage(document.getElementById('address-input').value);
     const chromeToggle=document.getElementById('toggle-chrome');
     chromeToggle.addEventListener('click',()=>{
       const hidden=screen.classList.toggle('chrome-hidden');
@@ -164,9 +201,7 @@
       else if(/^[a-z][a-z0-9+.-]*:/i.test(raw)) target=raw;
       else if(!raw.includes('/')&&!raw.includes('\\')&&raw.includes('.')&&!raw.toLowerCase().endsWith('.html')) target='https://'+raw;
       else target=new URL(raw,window.location.href).href;
-      const frame=document.getElementById('game-frame');
-      frame.removeAttribute('srcdoc');
-      frame.src=target;
+      loadUrlPage(target);
       input.blur();
     });
   </script>
