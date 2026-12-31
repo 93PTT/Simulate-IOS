@@ -91,6 +91,29 @@
         const bridge=doc.createElement('script');
         bridge.textContent='document.addEventListener("click",function(e){var a=e.target.closest("a[href]");if(!a||e.defaultPrevented||a.target==="_blank")return;var h=a.getAttribute("href");if(h.charAt(0)==="#"){e.preventDefault();location.hash=h;return}if(/\\.html?([?#]|$)/i.test(a.href)){e.preventDefault();parent.postMessage({type:"url-page",url:a.href},"*")}})';
         doc.body.append(bridge);
+        // Bắt cả chuyển trang bằng JavaScript và CSS được thêm sau khi trang đã chạy
+        const guard=doc.createElement('script');
+        guard.textContent='('+function(SAFE){
+          if(window.navigation)navigation.addEventListener('navigate',e=>{
+            const u=new URL(e.destination.url);
+            if(!e.cancelable||e.hashChange||e.downloadRequest!==null||e.formData||u.origin!==new URL(document.baseURI).origin)return;
+            e.preventDefault();
+            parent.postMessage({type:'url-page',url:u.href},'*');
+          });
+          const re=/env\(\s*safe-area-inset-(top|bottom|left|right)\s*(?:,[^()]*(?:\([^()]*\))?[^()]*)?\)/gi;
+          const swap=t=>t.replace(re,(m,side)=>SAFE[side.toLowerCase()]);
+          const fix=el=>{
+            if(el.tagName==='STYLE'){const t=swap(el.textContent);if(t!==el.textContent)el.textContent=t;}
+            const a=el.getAttribute&&el.getAttribute('style');
+            if(a&&swap(a)!==a)el.setAttribute('style',swap(a));
+          };
+          new MutationObserver(list=>{for(const m of list){
+            const t=m.target.nodeType===1?m.target:m.target.parentElement;
+            if(t)fix(t);
+            m.addedNodes.forEach(n=>{if(n.nodeType===1){fix(n);n.querySelectorAll('style,[style]').forEach(fix);}});
+          }}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style']});
+        }.toString()+')('+JSON.stringify(SAFE)+')';
+        doc.head.insertBefore(guard,base.nextSibling);
         frame.srcdoc='<!doctype html>\n'+doc.documentElement.outerHTML;
       }catch(e){
         frame.removeAttribute('srcdoc');
