@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#e9edf0">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <title>Simulate IOS</title>
+  <title>IOS</title>
+  <meta name="apple-mobile-web-app-title" content="IOS">
   <style>
     *{box-sizing:border-box}
     html,body{width:100%;height:100%;margin:0;font-family:Arial,sans-serif}
@@ -30,9 +31,7 @@
     .tool{display:flex;align-items:center;flex-direction:column;gap:3px;font-size:10px}.tool b{font-size:20px;font-weight:500}
     .home-indicator{position:absolute;z-index:3;bottom:8px;left:50%;transform:translateX(-50%);width:112px;height:4px;border-radius:5px;background:#fff;pointer-events:none}
     .outside-controls{position:absolute;left:calc(100% + 14px);top:18px;display:flex;flex-direction:column;gap:8px;white-space:nowrap}
-    .toggle-chrome{border:0;border-radius:10px;padding:10px 14px;background:#135f73;color:#fff;font:600 13px Arial,sans-serif;box-shadow:0 3px 12px #14232b30;cursor:pointer}
-    .open-file{border:0;border-radius:10px;padding:10px 14px;background:#fff;color:#26343b;font:600 13px Arial,sans-serif;box-shadow:0 3px 12px #14232b20;cursor:pointer}
-    .open-file:focus-visible{outline:3px solid #8ab4f8;outline-offset:2px}
+    .toggle-chrome{width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#ff8a1f;box-shadow:0 3px 12px #14232b30;cursor:pointer}
     .toggle-chrome:focus-visible{outline:3px solid #8ab4f8;outline-offset:2px}
     .screen.chrome-hidden .chrome-top{display:none}
     @media(max-width:560px){.outside-controls{left:auto;right:0;top:-48px;flex-direction:row}}
@@ -53,7 +52,7 @@
       <div class="home-indicator"></div>
     </div></div>
   </div>
-  <div class="outside-controls"><button class="open-file" id="open-file" type="button">Mở thư mục app</button><input id="file-input" type="file" webkitdirectory directory multiple hidden><button class="toggle-chrome" id="toggle-chrome" type="button" aria-pressed="true">Hiện thanh địa chỉ</button></div>
+  <div class="outside-controls"><button class="toggle-chrome" id="toggle-chrome" type="button" aria-pressed="true" aria-label="Hiện thanh địa chỉ" title="Hiện thanh địa chỉ"></button></div>
   </div>
   <script>
     const stage=document.getElementById('stage');
@@ -61,17 +60,11 @@
     addEventListener('resize',fit);fit();
     const screen=document.querySelector('.screen');
     const fileInput=document.getElementById('file-input');
-    let localFileUrls=[];
-    let localFiles=new Map();
-    let localPageLoader=null;
     window.addEventListener('message',event=>{
       const frame=document.getElementById('game-frame');
       if(event.source!==frame.contentWindow)return;
-      if(event.data?.type==='url-page'){loadUrlPage(event.data.url);return;}
-      if(event.data?.type!=='local-page'||!localPageLoader)return;
-      localPageLoader(event.data.path+event.data.suffix);
+      if(event.data?.type==='url-page')loadUrlPage(event.data.url);
     });
-    document.getElementById('open-file').addEventListener('click',()=>fileInput.click());
     // Thay env(safe-area-inset-*) bằng số đo iPhone 12/13 mini (chế độ toàn màn hình)
     const SAFE={top:'50px',bottom:'34px',left:'0px',right:'0px'};
     const safeArea=text=>text.replace(/env\(\s*safe-area-inset-(top|bottom|left|right)\s*(?:,[^()]*(?:\([^()]*\))?[^()]*)?\)/gi,(m,side)=>SAFE[side.toLowerCase()]);
@@ -104,91 +97,13 @@
         frame.src=url;
       }
     };
-    const cleanPath=path=>{
-      const parts=[];
-      for(const part of path.replace(/\\/g,'/').split('/')){
-        if(!part||part==='.')continue;
-        if(part==='..')parts.pop();else parts.push(part);
-      }
-      return parts.join('/');
-    };
-    const rewriteCss=(css,basePath,urlByPath)=>css.replace(/url\(([^)]+)\)/gi,(match,raw)=>{
-      const value=raw.trim().replace(/^['"]|['"]$/g,'');
-      if(!value||/^(?:[a-z]+:|\/\/|#|data:)/i.test(value))return match;
-      const path=cleanPath(basePath+'/'+value.split(/[?#]/)[0]);
-      const url=urlByPath.get(path);
-      return url?`url("${url}")`:match;
-    });
-    fileInput.addEventListener('change',async()=>{
-      const files=[...fileInput.files];
-      if(!files.length)return;
-      const paths=files.map(file=>file.webkitRelativePath||file.name);
-      const htmlIndex=files.findIndex((file,index)=>/\.html?$/i.test(file.name)&&paths[index].split('/').length===2&&/^index\.html?$/i.test(file.name));
-      const entryIndex=htmlIndex>=0?htmlIndex:files.findIndex(file=>/\.html?$/i.test(file.name));
-      if(entryIndex<0){fileInput.value='';alert('Trong thư mục đã chọn không tìm thấy file HTML.');return;}
-      localFileUrls.forEach(URL.revokeObjectURL);
-      localFiles=new Map(paths.map((path,index)=>[cleanPath(path),files[index]]));
-      const urlByPath=new Map();
-      files.forEach((file,index)=>urlByPath.set(cleanPath(paths[index]),URL.createObjectURL(file)));
-      localFileUrls=[...urlByPath.values()];
-      for(let i=0;i<files.length;i++){
-        if(!/\.css$/i.test(paths[i]))continue;
-        const oldUrl=urlByPath.get(cleanPath(paths[i]));
-        const css=rewriteCss(safeArea(await files[i].text()),paths[i].split('/').slice(0,-1).join('/'),urlByPath);
-        const newUrl=URL.createObjectURL(new Blob([css],{type:'text/css'}));
-        urlByPath.set(cleanPath(paths[i]),newUrl);
-        localFileUrls.push(newUrl);
-        URL.revokeObjectURL(oldUrl);
-      }
-      const resolveAsset=(value,basePath)=>{
-        const trimmed=value.trim();
-        if(!trimmed||/^(?:[a-z]+:|\/\/|#|data:|blob:)/i.test(trimmed))return value;
-        const path=cleanPath(basePath+'/'+trimmed.split(/[?#]/)[0]);
-        const url=urlByPath.get(path);
-        return url?(url+trimmed.slice(trimmed.split(/[?#]/)[0].length)):value;
-      };
-      const frame=document.getElementById('game-frame');
-      const loadLocalPage=async pagePath=>{
-        const normalized=cleanPath(pagePath.split(/[?#]/)[0]);
-        const page=localFiles.get(normalized);
-        if(!page||!page.type.includes('html')&&!/\.html?$/i.test(normalized))return;
-        const basePath=normalized.split('/').slice(0,-1).join('/');
-        const doc=new DOMParser().parseFromString(await page.text(),'text/html');
-        doc.querySelectorAll('a[href]').forEach(anchor=>{
-          const raw=anchor.getAttribute('href').trim();
-          if(!raw||/^(?:[a-z]+:|\/\/|#|data:|blob:)/i.test(raw))return;
-          const target=cleanPath(basePath+'/'+raw.split(/[?#]/)[0]);
-          if(localFiles.has(target)&&/\.html?$/i.test(target)){
-            anchor.dataset.localPage=target;
-            anchor.dataset.localSuffix=raw.includes('#')?'#'+raw.split('#').slice(1).join('#'):'';
-            anchor.setAttribute('href','#');
-          }
-        });
-        doc.querySelectorAll('[src],[href],[poster]').forEach(el=>{
-          for(const attr of ['src','href','poster'])if(el.hasAttribute(attr)&&!el.hasAttribute('data-local-page'))el.setAttribute(attr,resolveAsset(el.getAttribute(attr),basePath));
-        });
-        doc.querySelectorAll('[srcset]').forEach(el=>el.setAttribute('srcset',el.getAttribute('srcset').split(',').map(item=>{
-          const [url,...descriptor]=item.trim().split(/\s+/);return [resolveAsset(url,basePath),...descriptor].join(' ');
-        }).join(', ')));
-        doc.querySelectorAll('[style]').forEach(el=>el.setAttribute('style',rewriteCss(el.getAttribute('style'),basePath,urlByPath)));
-        doc.querySelectorAll('style').forEach(el=>el.textContent=rewriteCss(el.textContent,basePath,urlByPath));
-        const bridge=doc.createElement('script');
-        bridge.textContent='document.addEventListener("click",function(e){var a=e.target.closest("a[data-local-page]");if(a){e.preventDefault();parent.postMessage({type:"local-page",path:a.dataset.localPage,suffix:a.dataset.localSuffix||""},"*")}})';
-        doc.querySelectorAll('style,script:not([src])').forEach(el=>el.textContent=safeArea(el.textContent));
-        doc.querySelectorAll('[style]').forEach(el=>el.setAttribute('style',safeArea(el.getAttribute('style'))));
-        doc.body.append(bridge);
-        frame.srcdoc='<!doctype html>\n'+doc.documentElement.outerHTML;
-        document.getElementById('address-input').value=normalized.split('/').pop();
-      };
-      localPageLoader=loadLocalPage;
-      await loadLocalPage(cleanPath(paths[entryIndex]));
-      fileInput.value='';
-    });
     loadUrlPage(document.getElementById('address-input').value);
     const chromeToggle=document.getElementById('toggle-chrome');
     chromeToggle.addEventListener('click',()=>{
       const hidden=screen.classList.toggle('chrome-hidden');
-      chromeToggle.textContent=hidden?'Hiện thanh địa chỉ':'Ẩn thanh địa chỉ';
+      const label=hidden?'Hiện thanh địa chỉ':'Ẩn thanh địa chỉ';
+      chromeToggle.title=label;
+      chromeToggle.setAttribute('aria-label',label);
       chromeToggle.setAttribute('aria-pressed',String(hidden));
     });
     document.getElementById('address-form').addEventListener('submit',event=>{
