@@ -24,7 +24,8 @@
     .address button{width:26px;height:30px;border:0;border-radius:50%;background:transparent;color:#59666d;font-size:20px;cursor:pointer}
     /* Khung web nằm gọn trong phần nhìn thấy được của màn hình */
     .game-frame{position:absolute;top:108px;left:0;width:100%;height:calc(100% - 108px);border:0;display:block;background:#c4c1bd}
-    .screen.chrome-hidden .game-frame{top:50px;height:calc(100% - 50px)}
+    .screen.chrome-hidden .game-frame{top:0;height:100%}
+    .screen.chrome-hidden .status{color:#fff}
     .toolbar{display:none}
     .tool{display:flex;align-items:center;flex-direction:column;gap:3px;font-size:10px}.tool b{font-size:20px;font-weight:500}
     .home-indicator{position:absolute;z-index:3;bottom:8px;left:50%;transform:translateX(-50%);width:112px;height:4px;border-radius:5px;background:#fff;pointer-events:none}
@@ -40,7 +41,7 @@
 <body>
   <div class="simulator">
   <div class="stage" id="stage">
-    <div class="device"><div class="screen">
+    <div class="device"><div class="screen chrome-hidden">
       <div class="status"><span>13:41</span><span class="status-icons">▮▮▮ ◉ ▰</span></div>
       <div class="chrome-top"><div class="browser-row">
         <span class="back">‹</span>
@@ -52,7 +53,7 @@
       <div class="home-indicator"></div>
     </div></div>
   </div>
-  <div class="outside-controls"><button class="open-file" id="open-file" type="button">Mở thư mục app</button><input id="file-input" type="file" webkitdirectory directory multiple hidden><button class="toggle-chrome" id="toggle-chrome" type="button" aria-pressed="false">Ẩn thanh địa chỉ</button></div>
+  <div class="outside-controls"><button class="open-file" id="open-file" type="button">Mở thư mục app</button><input id="file-input" type="file" webkitdirectory directory multiple hidden><button class="toggle-chrome" id="toggle-chrome" type="button" aria-pressed="true">Hiện thanh địa chỉ</button></div>
   </div>
   <script>
     const stage=document.getElementById('stage');
