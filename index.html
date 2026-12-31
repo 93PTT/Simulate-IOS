@@ -10,42 +10,149 @@
     *{box-sizing:border-box}
     html,body{width:100%;height:100%;margin:0;font-family:Arial,sans-serif}
     body{display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#f8fafb,#d9dfe4)}
-    .stage{width:391px;height:828px;position:relative}.device{transform:scale(var(--device-scale,1));transform-origin:top left}
+    .simulator{position:relative}.stage{width:391px;height:828px;position:relative}.device{transform:scale(var(--device-scale,1));transform-origin:top left}
     .device{width:391px;height:828px;padding:8px;border:1px solid #3b4045;border-radius:49px;background:#16191c;box-shadow:0 24px 70px #1e293344}
-    .screen{position:relative;width:375px;height:812px;border-radius:40px;overflow:hidden;background:#fdf7e5;display:grid;grid-template-rows:30px 78px 640px 64px}
-    .status{display:flex;align-items:center;justify-content:space-between;padding:2px 20px 0;color:#111;font-size:15px;font-weight:700;background:#fff}
+    .screen{position:relative;width:375px;height:812px;border-radius:40px;overflow:hidden;background:#c4c1bd}
+    .status{position:absolute;inset:0 0 auto;z-index:3;height:50px;display:flex;align-items:flex-start;justify-content:space-between;padding:17px 20px 0;color:#111;font-size:15px;font-weight:700;background:transparent;pointer-events:none}
     .status-icons{font-size:13px;letter-spacing:1px}
-    .chrome-top{background:#fff;padding:5px 14px 9px}
+    .chrome-top{position:absolute;z-index:2;top:0;left:0;right:0;height:108px;background:#fff;padding:53px 14px 9px}
     .browser-row{height:46px;display:grid;grid-template-columns:30px minmax(0,1fr) 22px;align-items:center;gap:4px}
     .back,.more{font-size:21px;text-align:center;color:#737d82}.more{font-size:20px;letter-spacing:1px}
     .address{height:46px;display:flex;align-items:center;gap:7px;padding:0 9px;border-radius:25px;background:#e7e9ed;color:#111;min-width:0}
     .address input{flex:1;min-width:0;width:0;border:0;outline:0;background:transparent;text-align:center;font:14px Arial,sans-serif;color:#111}
     .address:focus-within{box-shadow:inset 0 0 0 2px #8ab4f8}
     .address button{width:26px;height:30px;border:0;border-radius:50%;background:transparent;color:#59666d;font-size:20px;cursor:pointer}
-    .game-frame{width:375px;height:640px;border:0;display:block;background:#fdf7e5}
-    .toolbar{display:flex;align-items:center;justify-content:space-around;padding:3px 9px 5px;background:#242322;color:#fff}
+    /* Khung web nằm gọn trong phần nhìn thấy được của màn hình */
+    .game-frame{position:absolute;top:108px;left:0;width:100%;height:calc(100% - 108px);border:0;display:block;background:#c4c1bd}
+    .screen.chrome-hidden .game-frame{top:50px;height:calc(100% - 50px)}
+    .toolbar{display:none}
     .tool{display:flex;align-items:center;flex-direction:column;gap:3px;font-size:10px}.tool b{font-size:20px;font-weight:500}
-    .home-indicator{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:112px;height:4px;border-radius:5px;background:#fff}
+    .home-indicator{position:absolute;z-index:3;bottom:8px;left:50%;transform:translateX(-50%);width:112px;height:4px;border-radius:5px;background:#fff;pointer-events:none}
+    .outside-controls{position:absolute;left:calc(100% + 14px);top:18px;display:flex;flex-direction:column;gap:8px;white-space:nowrap}
+    .toggle-chrome{border:0;border-radius:10px;padding:10px 14px;background:#135f73;color:#fff;font:600 13px Arial,sans-serif;box-shadow:0 3px 12px #14232b30;cursor:pointer}
+    .open-file{border:0;border-radius:10px;padding:10px 14px;background:#fff;color:#26343b;font:600 13px Arial,sans-serif;box-shadow:0 3px 12px #14232b20;cursor:pointer}
+    .open-file:focus-visible{outline:3px solid #8ab4f8;outline-offset:2px}
+    .toggle-chrome:focus-visible{outline:3px solid #8ab4f8;outline-offset:2px}
+    .screen.chrome-hidden .chrome-top{display:none}
+    @media(max-width:560px){.outside-controls{left:auto;right:0;top:-48px;flex-direction:row}}
   </style>
 </head>
 <body>
+  <div class="simulator">
   <div class="stage" id="stage">
     <div class="device"><div class="screen">
       <div class="status"><span>13:41</span><span class="status-icons">▮▮▮ ◉ ▰</span></div>
       <div class="chrome-top"><div class="browser-row">
         <span class="back">‹</span>
-        <form class="address" id="address-form"><input id="address-input" aria-label="Địa chỉ trang web hoặc tệp HTML" value="game.html" autocomplete="off" spellcheck="false"><button type="submit" aria-label="Mở địa chỉ">↵</button></form>
+        <form class="address" id="address-form"><input id="address-input" aria-label="Địa chỉ trang web hoặc tệp HTML" value="https://93ptt.github.io/Yourself/" autocomplete="off" spellcheck="false"><button type="submit" aria-label="Mở địa chỉ">↵</button></form>
         <span class="more">•••</span>
       </div></div>
-      <iframe class="game-frame" id="game-frame" src="game.html" title="Mô phỏng trang web trên iPhone 12 mini"></iframe>
-      <div class="toolbar"><span class="tool"><b>✦</b><span>Hỏi Gemini</span></span><span class="tool"><b>⊕</b><span>Thẻ mới</span></span><span class="tool"><b>▣</b><span>Tất cả thẻ</span></span></div>
+      <iframe class="game-frame" id="game-frame" src="https://93ptt.github.io/Yourself/" title="Mô phỏng giao diện Yourself trên iPhone"></iframe>
+      <div class="toolbar" aria-hidden="true"><span class="tool"><b>✦</b><span>Hỏi Gemini</span></span><span class="tool"><b>⊕</b><span>Thẻ mới</span></span><span class="tool"><b>▣</b><span>Tất cả thẻ</span></span></div>
       <div class="home-indicator"></div>
     </div></div>
+  </div>
+  <div class="outside-controls"><button class="open-file" id="open-file" type="button">Mở thư mục app</button><input id="file-input" type="file" webkitdirectory directory multiple hidden><button class="toggle-chrome" id="toggle-chrome" type="button" aria-pressed="false">Ẩn thanh địa chỉ</button></div>
   </div>
   <script>
     const stage=document.getElementById('stage');
     function fit(){const scale=Math.max(.4,Math.min((innerWidth-36)/391,(innerHeight-36)/828,1));stage.style.width=(391*scale)+'px';stage.style.height=(828*scale)+'px';document.querySelector('.device').style.setProperty('--device-scale',scale)}
     addEventListener('resize',fit);fit();
+    const screen=document.querySelector('.screen');
+    const fileInput=document.getElementById('file-input');
+    let localFileUrls=[];
+    let localFiles=new Map();
+    let localPageLoader=null;
+    window.addEventListener('message',event=>{
+      const frame=document.getElementById('game-frame');
+      if(event.source!==frame.contentWindow||event.data?.type!=='local-page'||!localPageLoader)return;
+      localPageLoader(event.data.path+event.data.suffix);
+    });
+    document.getElementById('open-file').addEventListener('click',()=>fileInput.click());
+    const cleanPath=path=>{
+      const parts=[];
+      for(const part of path.replace(/\\/g,'/').split('/')){
+        if(!part||part==='.')continue;
+        if(part==='..')parts.pop();else parts.push(part);
+      }
+      return parts.join('/');
+    };
+    const rewriteCss=(css,basePath,urlByPath)=>css.replace(/url\(([^)]+)\)/gi,(match,raw)=>{
+      const value=raw.trim().replace(/^['"]|['"]$/g,'');
+      if(!value||/^(?:[a-z]+:|\/\/|#|data:)/i.test(value))return match;
+      const path=cleanPath(basePath+'/'+value.split(/[?#]/)[0]);
+      const url=urlByPath.get(path);
+      return url?`url("${url}")`:match;
+    });
+    fileInput.addEventListener('change',async()=>{
+      const files=[...fileInput.files];
+      if(!files.length)return;
+      const paths=files.map(file=>file.webkitRelativePath||file.name);
+      const htmlIndex=files.findIndex((file,index)=>/\.html?$/i.test(file.name)&&paths[index].split('/').length===2&&/^index\.html?$/i.test(file.name));
+      const entryIndex=htmlIndex>=0?htmlIndex:files.findIndex(file=>/\.html?$/i.test(file.name));
+      if(entryIndex<0){fileInput.value='';alert('Trong thư mục đã chọn không tìm thấy file HTML.');return;}
+      localFileUrls.forEach(URL.revokeObjectURL);
+      localFiles=new Map(paths.map((path,index)=>[cleanPath(path),files[index]]));
+      const urlByPath=new Map();
+      files.forEach((file,index)=>urlByPath.set(cleanPath(paths[index]),URL.createObjectURL(file)));
+      localFileUrls=[...urlByPath.values()];
+      for(let i=0;i<files.length;i++){
+        if(!/\.css$/i.test(paths[i]))continue;
+        const oldUrl=urlByPath.get(cleanPath(paths[i]));
+        const css=rewriteCss(await files[i].text(),paths[i].split('/').slice(0,-1).join('/'),urlByPath);
+        const newUrl=URL.createObjectURL(new Blob([css],{type:'text/css'}));
+        urlByPath.set(cleanPath(paths[i]),newUrl);
+        localFileUrls.push(newUrl);
+        URL.revokeObjectURL(oldUrl);
+      }
+      const resolveAsset=(value,basePath)=>{
+        const trimmed=value.trim();
+        if(!trimmed||/^(?:[a-z]+:|\/\/|#|data:|blob:)/i.test(trimmed))return value;
+        const path=cleanPath(basePath+'/'+trimmed.split(/[?#]/)[0]);
+        const url=urlByPath.get(path);
+        return url?(url+trimmed.slice(trimmed.split(/[?#]/)[0].length)):value;
+      };
+      const frame=document.getElementById('game-frame');
+      const loadLocalPage=async pagePath=>{
+        const normalized=cleanPath(pagePath.split(/[?#]/)[0]);
+        const page=localFiles.get(normalized);
+        if(!page||!page.type.includes('html')&&!/\.html?$/i.test(normalized))return;
+        const basePath=normalized.split('/').slice(0,-1).join('/');
+        const doc=new DOMParser().parseFromString(await page.text(),'text/html');
+        doc.querySelectorAll('a[href]').forEach(anchor=>{
+          const raw=anchor.getAttribute('href').trim();
+          if(!raw||/^(?:[a-z]+:|\/\/|#|data:|blob:)/i.test(raw))return;
+          const target=cleanPath(basePath+'/'+raw.split(/[?#]/)[0]);
+          if(localFiles.has(target)&&/\.html?$/i.test(target)){
+            anchor.dataset.localPage=target;
+            anchor.dataset.localSuffix=raw.includes('#')?'#'+raw.split('#').slice(1).join('#'):'';
+            anchor.setAttribute('href','#');
+          }
+        });
+        doc.querySelectorAll('[src],[href],[poster]').forEach(el=>{
+          for(const attr of ['src','href','poster'])if(el.hasAttribute(attr)&&!el.hasAttribute('data-local-page'))el.setAttribute(attr,resolveAsset(el.getAttribute(attr),basePath));
+        });
+        doc.querySelectorAll('[srcset]').forEach(el=>el.setAttribute('srcset',el.getAttribute('srcset').split(',').map(item=>{
+          const [url,...descriptor]=item.trim().split(/\s+/);return [resolveAsset(url,basePath),...descriptor].join(' ');
+        }).join(', ')));
+        doc.querySelectorAll('[style]').forEach(el=>el.setAttribute('style',rewriteCss(el.getAttribute('style'),basePath,urlByPath)));
+        doc.querySelectorAll('style').forEach(el=>el.textContent=rewriteCss(el.textContent,basePath,urlByPath));
+        const bridge=doc.createElement('script');
+        bridge.textContent='document.addEventListener("click",function(e){var a=e.target.closest("a[data-local-page]");if(a){e.preventDefault();parent.postMessage({type:"local-page",path:a.dataset.localPage,suffix:a.dataset.localSuffix||""},"*")}})';
+        doc.body.append(bridge);
+        frame.srcdoc='<!doctype html>\n'+doc.documentElement.outerHTML;
+        document.getElementById('address-input').value=normalized.split('/').pop();
+      };
+      localPageLoader=loadLocalPage;
+      await loadLocalPage(cleanPath(paths[entryIndex]));
+      fileInput.value='';
+    });
+    const chromeToggle=document.getElementById('toggle-chrome');
+    chromeToggle.addEventListener('click',()=>{
+      const hidden=screen.classList.toggle('chrome-hidden');
+      chromeToggle.textContent=hidden?'Hiện thanh địa chỉ':'Ẩn thanh địa chỉ';
+      chromeToggle.setAttribute('aria-pressed',String(hidden));
+    });
     document.getElementById('address-form').addEventListener('submit',event=>{
       event.preventDefault();
       const input=document.getElementById('address-input');
@@ -56,7 +163,9 @@
       else if(/^[a-z][a-z0-9+.-]*:/i.test(raw)) target=raw;
       else if(!raw.includes('/')&&!raw.includes('\\')&&raw.includes('.')&&!raw.toLowerCase().endsWith('.html')) target='https://'+raw;
       else target=new URL(raw,window.location.href).href;
-      document.getElementById('game-frame').src=target;
+      const frame=document.getElementById('game-frame');
+      frame.removeAttribute('srcdoc');
+      frame.src=target;
       input.blur();
     });
   </script>
